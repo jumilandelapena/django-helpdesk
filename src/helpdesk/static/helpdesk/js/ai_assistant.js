@@ -136,5 +136,55 @@
       .finally(() => setBusy(button, false));
   });
 
+  // Similar tickets: loaded after the page so the ticket view stays fast.
+  function loadSimilar() {
+    const section = document.getElementById("ai-similar");
+    if (!section || !section.dataset.aiUrl) {
+      return;
+    }
+    const status = document.getElementById("ai-similar-status");
+    const list = document.getElementById("ai-similar-list");
+    fetch(section.dataset.aiUrl, { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((data) => {
+        const tickets = (data && data.tickets) || [];
+        if (!tickets.length) {
+          status.textContent = "No similar tickets found.";
+          return;
+        }
+        status.hidden = true;
+        const currentId = window.location.pathname.match(/tickets\/(\d+)/)?.[1];
+        tickets.forEach((t) => {
+          const li = document.createElement("li");
+          li.className = "mb-1";
+          const a = document.createElement("a");
+          a.href = t.url;
+          a.textContent = t.ticket + " " + t.title;
+          li.appendChild(a);
+          const meta = document.createElement("span");
+          meta.className = "text-body-secondary small ms-2";
+          meta.textContent = t.queue + " · " + t.status + " · " + Math.round(t.score * 100) + "% match";
+          li.appendChild(meta);
+          if (data.merge_url && currentId) {
+            const merge = document.createElement("a");
+            merge.className = "btn btn-link btn-sm py-0";
+            merge.href = data.merge_url + "?tickets=" + currentId + "&tickets=" + t.id;
+            merge.textContent = "Merge";
+            li.appendChild(merge);
+          }
+          list.appendChild(li);
+        });
+      })
+      .catch(() => {
+        status.textContent = "Could not load similar tickets.";
+      });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadSimilar);
+  } else {
+    loadSimilar();
+  }
+
   window.helpdeskAI = { post: post };
 })();

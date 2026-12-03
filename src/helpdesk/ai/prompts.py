@@ -119,3 +119,30 @@ def reply_user(ticket, tone, instructions="", kb_items=(), agent_name=""):
     parts.append("Transcript:")
     parts.append(text)
     return "\n".join(parts)
+
+
+KB_SYSTEM = """You answer customer questions for a helpdesk using ONLY the knowledge-base
+articles provided. If the articles do not cover the question, say so in one
+sentence and set can_resolve to false; never guess.
+
+Answer with:
+- answer: a short, direct answer in plain language (max 120 words). Mention
+  which article it comes from by title. Empty string if nothing applies.
+- kb_item_ids: ids of the articles you actually used (may be empty).
+- can_resolve: true only if the customer can solve the problem with this
+  answer and does not need a ticket.
+- confidence: 0 to 1.
+Answer only with the JSON object."""
+
+
+def kb_user(question, items):
+    parts = ["Articles:"]
+    for item in items:
+        parts.append(f"[id {item.pk}] {item.title}")
+        if item.question.strip():
+            parts.append(f"Q: {item.question.strip()[:500]}")
+        parts.append(item.answer.strip()[:2500])
+        parts.append("")
+    parts.append("Customer question:")
+    parts.append(question[:3000])
+    return "\n".join(parts)

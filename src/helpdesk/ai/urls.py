@@ -37,3 +37,15 @@ if helpdesk_settings.HELPDESK_AI_REPLY_ENABLED:
             name="ai_reply_draft",
         ),
     ]
+
+if helpdesk_settings.HELPDESK_AI_KB_ENABLED:
+    urlpatterns += [path("kb-suggest/", views.kb_suggest, name="ai_kb_suggest")]
+
+if helpdesk_settings.HELPDESK_AI_SIMILAR_ENABLED:
+    urlpatterns += [
+        path(
+            "tickets/<int:ticket_id>/similar/",
+            views.similar_tickets,
+            name="ai_similar",
+        ),
+    ]

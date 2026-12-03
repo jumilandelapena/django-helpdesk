@@ -61,7 +61,7 @@ ticket.html; renders nothing when the assistant is off or the ticket is merged.
             {% endif %}
           </div>
         {% endif %}
-        {% if insight.generated_at or helpdesk_settings.HELPDESK_AI_SUMMARY_ENABLED or helpdesk_settings.HELPDESK_AI_REPLY_ENABLED %}
+        {% if helpdesk_settings.HELPDESK_AI_SUMMARY_ENABLED or helpdesk_settings.HELPDESK_AI_REPLY_ENABLED or helpdesk_settings.HELPDESK_AI_SIMILAR_ENABLED %}
           <div class="row g-3 mt-0">
             {% if helpdesk_settings.HELPDESK_AI_SUMMARY_ENABLED %}
               <div class="col-12 col-lg-6" id="ai-summary">
@@ -105,6 +105,13 @@ ticket.html; renders nothing when the assistant is off or the ticket is merged.
                   </button>
                 </div>
                 <div class="form-text">{% translate "The draft is placed in the reply box for you to edit before sending." %}</div>
+              </div>
+            {% endif %}
+            {% if helpdesk_settings.HELPDESK_AI_SIMILAR_ENABLED %}
+              <div class="col-12" id="ai-similar" data-ai-url="{% url 'helpdesk:ai_similar' ticket.id %}">
+                <small class="text-uppercase text-body-secondary">{% translate "Similar tickets" %}</small>
+                <p class="mb-0 text-body-secondary small" id="ai-similar-status">{% translate "Looking for similar tickets…" %}</p>
+                <ul class="list-unstyled mb-0" id="ai-similar-list"></ul>
               </div>
             {% endif %}
           </div>

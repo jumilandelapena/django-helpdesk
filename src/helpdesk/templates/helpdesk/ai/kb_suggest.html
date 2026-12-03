@@ -1,0 +1,27 @@
+{% load i18n static load_helpdesk_settings %}{% comment %}
+Knowledge-base answer shown under the create-ticket form while the user
+types. Included unconditionally; renders nothing unless the assistant, its
+KB feature and the knowledge base itself are enabled.
+{% endcomment %}
+{% with request|load_helpdesk_settings as helpdesk_settings %}
+  {% if helpdesk_settings.HELPDESK_AI_ENABLED and helpdesk_settings.HELPDESK_AI_KB_ENABLED and helpdesk_settings.HELPDESK_KB_ENABLED %}
+    <div class="card border-info-subtle mt-3" id="ai-kb-suggest" hidden
+         data-ai-url="{% url 'helpdesk:ai_kb_suggest' %}"
+         data-ai-fields="#id_title,#id_body"
+         data-ai-queue="#id_queue">
+      <div class="card-body py-2">
+        <div class="d-flex align-items-center mb-1">
+          <i class="fa-solid fa-wand-magic-sparkles me-2 text-info"></i>
+          <strong id="ai-kb-heading">{% translate "This may answer your question" %}</strong>
+          <span class="spinner-border spinner-border-sm ms-auto text-secondary" id="ai-kb-spinner" hidden role="status"></span>
+        </div>
+        <p class="mb-1" id="ai-kb-answer"></p>
+        <ul class="mb-0 small" id="ai-kb-links"></ul>
+        <p class="mb-0 small text-success" id="ai-kb-resolve" hidden>
+          <i class="fa-solid fa-circle-check me-1"></i>{% translate "If this solves it, you do not need to open a ticket." %}
+        </p>
+      </div>
+    </div>
+    <script src="{% static 'helpdesk/js/ai_kb_suggest.js' %}" defer></script>
+  {% endif %}
+{% endwith %}
