@@ -19,9 +19,17 @@ from helpdesk.models import FollowUp, Ticket, get_markdown
 from helpdesk.user import HelpdeskUser, huser_from_request
 from helpdesk.views.staff import ticket_perm_check
 
-from . import kb, reply, similar, sla, summary, translate, triage
+from . import kb, reply, reports, similar, sla, summary, translate, triage
 from .client import AIError
 from .models import TicketAIInsight
+
+REPORT_EXAMPLES = [
+    "How many billing tickets were late last week?",
+    "Open tickets by priority",
+    "Unassigned tickets by queue",
+    "How long does it take to resolve tickets, by queue?",
+    "Tickets created last month, by week",
+]
 
 
 def json_errors(view):
@@ -232,6 +240,25 @@ def sla_risk(request):
             },
         },
     )
+
+
+@helpdesk_staff_member_required
+@require_http_methods(["GET"])
+def nl_report(request):
+    """Ask a question in plain language; see the validated spec, a table and
+    a chart. The question travels in ``?q=`` so a report can be linked."""
+    question = request.GET.get("q", "").strip()[:500]
+    context = {"question": question, "examples": REPORT_EXAMPLES, "error": ""}
+    if question:
+        try:
+            result = reports.ask(question, HelpdeskUser(request.user))
+            context["result"] = result
+            context["spec_json"] = json.dumps(result["spec"], indent=2)
+        except AIError as exc:
+            context["error"] = str(exc)
+        except reports.ReportSpecError as exc:
+            context["error"] = f"The suggested report was rejected: {exc}"
+    return render(request, "helpdesk/ai/report.html", context)
 
 
 @helpdesk_staff_member_required

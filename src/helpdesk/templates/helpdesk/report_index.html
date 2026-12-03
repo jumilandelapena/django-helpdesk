@@ -95,6 +95,21 @@
         </div>
       </div>
     </div>
+    {% if helpdesk_settings.HELPDESK_AI_ENABLED and helpdesk_settings.HELPDESK_AI_REPORTS_ENABLED %}
+      {# AI assistant: natural-language report #}
+      <div class="card mx-2 mb-3" id="ai-report-ask">
+        <div class="card-body">
+          <form method="get" action="{% url 'helpdesk:ai_report' %}" class="row g-2 align-items-center">
+            <div class="col-auto"><i class="fa-solid fa-robot me-1"></i><strong>{% translate "Ask for a report" %}</strong></div>
+            <div class="col">
+              <input class="form-control" type="text" name="q" maxlength="500" required
+                     placeholder="{% translate 'How many billing tickets were late last week?' %}">
+            </div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">{% translate "Run" %}</button></div>
+          </form>
+        </div>
+      </div>
+    {% endif %}
     {# Top header stats #}
     <div class="row row-cols-1 row-cols-lg-4 g-3 mb-3 mx-2">
       <div class="col">

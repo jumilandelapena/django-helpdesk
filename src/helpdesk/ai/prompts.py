@@ -156,6 +156,33 @@ def sla_user(ticket, score, band, reasons):
     )
 
 
+REPORT_SYSTEM = """You turn a question about helpdesk tickets into a report specification.
+You never write SQL. Fill the JSON form:
+- filters.queue_slugs: only slugs from the list given; empty means all.
+- filters.statuses: subset of open, reopened, resolved, closed, duplicate;
+  empty means all. "Open tickets" means open and reopened.
+- filters.priorities: 1 (critical) to 5 (very low); empty means all.
+- filters.created_from / created_to: ISO dates (YYYY-MM-DD) or null. Use
+  the current date given to resolve "last week", "this month" and so on.
+- filters.overdue: true to keep only tickets past their due date ("late",
+  "overdue", "missed SLA").
+- filters.assigned: any, assigned or unassigned.
+- group_by: queue, status, priority, assigned_to, week, month or none.
+- metric: count, overdue_count or avg_resolution_hours.
+- explanation: one sentence in plain English saying what the report shows,
+  including the dates you chose.
+Answer only with the JSON object."""
+
+
+def report_user(question, queues, today):
+    queue_lines = "\n".join(f"- {q['slug']}: {q['title']}" for q in queues)
+    return (
+        f"Today is {today:%Y-%m-%d} ({today:%A}).\n\n"
+        f"Queues:\n{queue_lines}\n\n"
+        f"Question: {question[:500]}"
+    )
+
+
 KB_SYSTEM = """You answer customer questions for a helpdesk using ONLY the knowledge-base
 articles provided. If the articles do not cover the question, say so in one
 sentence and set can_resolve to false; never guess.

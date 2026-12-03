@@ -181,3 +181,19 @@ Management commands
 ``ai_index [--tickets] [--rebuild] [--prune]``
    Embed knowledge-base items (and tickets), recompute after a settings
    change, and drop embeddings for deleted objects.
+
+``demo_ai [--force]`` (demo project only)
+   Runs both of the above over the demo tickets so every feature has
+   something to show.
+
+Natural-language reports
+------------------------
+
+*Reports* gains an "Ask for a report" box. The question is sent to the model
+with the list of queues the user may see and today's date; the model fills a
+small form (filters, one grouping, one metric, a sentence of explanation).
+That form is validated a second time in Python, against the same allow-lists
+and the user's queue permissions, and then run with ordinary ORM queries.
+The page shows the explanation, a chart, the table and the exact
+specification that was executed. The model never sees ticket contents for
+this feature and never writes SQL.

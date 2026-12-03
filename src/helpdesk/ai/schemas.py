@@ -78,6 +78,59 @@ def kb_answer_schema(item_ids):
     }
 
 
+REPORT_STATUSES = ["open", "reopened", "resolved", "closed", "duplicate"]
+REPORT_GROUPS = ["queue", "status", "priority", "assigned_to", "week", "month", "none"]
+REPORT_METRICS = ["count", "overdue_count", "avg_resolution_hours"]
+REPORT_ASSIGNED = ["any", "assigned", "unassigned"]
+
+
+def report_schema(queue_slugs):
+    """Constrained report specification. The model never writes SQL; it fills
+    this form and ``reports.ReportSpec`` validates it again before the ORM
+    runs it."""
+    return {
+        "type": "object",
+        "properties": {
+            "filters": {
+                "type": "object",
+                "properties": {
+                    "queue_slugs": {
+                        "type": "array",
+                        "items": {"type": "string", "enum": list(queue_slugs)},
+                    },
+                    "statuses": {
+                        "type": "array",
+                        "items": {"type": "string", "enum": REPORT_STATUSES},
+                    },
+                    "priorities": {
+                        "type": "array",
+                        "items": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
+                    },
+                    "created_from": {"type": ["string", "null"]},
+                    "created_to": {"type": ["string", "null"]},
+                    "overdue": {"type": "boolean"},
+                    "assigned": {"type": "string", "enum": REPORT_ASSIGNED},
+                },
+                "required": [
+                    "queue_slugs",
+                    "statuses",
+                    "priorities",
+                    "created_from",
+                    "created_to",
+                    "overdue",
+                    "assigned",
+                ],
+                "additionalProperties": False,
+            },
+            "group_by": {"type": "string", "enum": REPORT_GROUPS},
+            "metric": {"type": "string", "enum": REPORT_METRICS},
+            "explanation": {"type": "string"},
+        },
+        "required": ["filters", "group_by", "metric", "explanation"],
+        "additionalProperties": False,
+    }
+
+
 class SchemaError(ValueError):
     pass
 
