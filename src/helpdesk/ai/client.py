@@ -5,6 +5,7 @@ SDK. ``MockBackend`` answers from keyword tables and never touches the
 network, so the rest of the package can be exercised without a key.
 """
 
+import datetime
 import json
 import logging
 import re
@@ -112,7 +113,10 @@ class AnthropicBackend(AIBackend):
             data = json.loads(text)
         except ValueError as exc:
             raise AIError("the model returned invalid JSON") from exc
-        schemas.validate(data, schema)
+        try:
+            schemas.validate(data, schema)
+        except schemas.SchemaError as exc:
+            raise AIError(f"the model returned an unexpected shape: {exc}") from exc
         return data
 
     def complete_text(self, task, system, user, context=None, max_tokens=2048):
@@ -172,7 +176,10 @@ class MockBackend(AIBackend):
         if handler is None:
             raise AIError(f"mock backend has no handler for task {task!r}")
         data = handler(user, schema, context)
-        schemas.validate(data, schema)
+        try:
+            schemas.validate(data, schema)
+        except schemas.SchemaError as exc:
+            raise AIError(f"the model returned an unexpected shape: {exc}") from exc
         return data
 
     def complete_text(self, task, system, user, context=None, max_tokens=2048):
@@ -300,6 +307,115 @@ class MockBackend(AIBackend):
             "Assign it and reply to the customer today to lower the risk. "
             "(mock backend)"
         )
+
+    # -- natural-language report ---------------------------------------------
+
+    def _json_report(self, user, schema, context):
+        """A small keyword parser standing in for the model."""
+        text = _words(context.get("question", user))
+        queues = context.get("queues", [])
+        today = context.get("today")
+        allowed = schema["properties"]["filters"]["properties"]["queue_slugs"][
+            "items"
+        ].get("enum", [])
+
+        queue_slugs = []
+        for queue in queues:
+            slug = queue["slug"]
+            if slug not in allowed:
+                continue
+            title = _words(queue.get("title", ""))
+            hints = _QUEUE_HINTS.get(slug.split("-")[0], ())
+            needles = [slug.lower(), *hints] + [w for w in title.split() if len(w) > 3]
+            if any(n in text for n in needles):
+                queue_slugs.append(slug)
+
+        statuses = []
+        if re.search(r"\b(closed|resolved)\b", text):
+            statuses = ["resolved", "closed"]
+        elif re.search(r"\bopen\b", text):
+            statuses = ["open", "reopened"]
+
+        priorities = []
+        if "critical" in text:
+            priorities = [1]
+        elif "high priority" in text:
+            priorities = [1, 2]
+
+        created_from = created_to = None
+        days = None
+        if "last week" in text or "past week" in text or "7 days" in text:
+            days = 7
+        elif "last month" in text or "past month" in text or "30 days" in text:
+            days = 30
+        elif "this year" in text or "last year" in text:
+            days = 365
+        elif "today" in text:
+            days = 0
+        if days is not None and today is not None:
+            created_from = (today - datetime.timedelta(days=days)).isoformat()
+            created_to = today.isoformat()
+
+        overdue = bool(re.search(r"\b(late|overdue|missed|past due)\b", text))
+        assigned = "any"
+        if "unassigned" in text or "nobody" in text or "no owner" in text:
+            assigned = "unassigned"
+        elif "assigned" in text:
+            assigned = "assigned"
+
+        group_by = "none"
+        for key, words in (
+            ("status", ("by status", "per status")),
+            ("priority", ("by priority", "per priority")),
+            ("assigned_to", ("by agent", "per agent", "by assignee", "by owner")),
+            ("week", ("by week", "per week", "weekly")),
+            ("month", ("by month", "per month", "monthly")),
+            ("queue", ("by queue", "per queue", "each queue")),
+        ):
+            if any(w in text for w in words):
+                group_by = key
+                break
+        if group_by == "none" and not queue_slugs:
+            group_by = "queue"
+
+        metric = "count"
+        if re.search(r"how long|resolution time|time to (resolve|close)|average", text):
+            metric = "avg_resolution_hours"
+        elif overdue and group_by != "none" and "how many" not in text:
+            metric = "overdue_count"
+            overdue = False
+
+        parts = [
+            {
+                "count": "Number of tickets",
+                "overdue_count": "Number of overdue tickets",
+                "avg_resolution_hours": "Average hours to resolve tickets",
+            }[metric]
+        ]
+        if queue_slugs:
+            parts.append(f"in queue(s) {', '.join(queue_slugs)}")
+        if statuses:
+            parts.append(f"with status {', '.join(statuses)}")
+        if overdue:
+            parts.append("that are overdue")
+        if created_from:
+            parts.append(f"created between {created_from} and {created_to}")
+        if group_by != "none":
+            parts.append(f"grouped by {group_by}")
+        return {
+            "filters": {
+                "queue_slugs": queue_slugs,
+                "statuses": statuses,
+                "priorities": priorities,
+                "created_from": created_from,
+                "created_to": created_to,
+                "overdue": overdue,
+                "assigned": assigned,
+            },
+            "group_by": group_by,
+            "metric": metric,
+            "explanation": " ".join(parts) + " (mock backend).",
+        }
 
     # -- reply draft ---------------------------------------------------------
 

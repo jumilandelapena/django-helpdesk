@@ -1,0 +1,108 @@
+{% extends "helpdesk/base.html" %}
+{% load i18n static %}
+
+{% block helpdesk_title %}{% translate "Ask a report" %}{% endblock %}
+
+{% block helpdesk_breadcrumb %}
+  <li class="breadcrumb-item"><a href="{% url 'helpdesk:report_index' %}">{% translate "Reports" %}</a></li>
+  <li class="breadcrumb-item active">{% translate "Ask a report" %}</li>
+{% endblock %}
+
+{% block helpdesk_body %}
+  <div class="card ms-3 mb-3" id="ai-report">
+    <div class="card-body">
+      <h2 class="fs-5 mb-1"><i class="fa-solid fa-robot me-2"></i>{% translate "AI Assistant: ask for a report in plain language" %}</h2>
+      <p class="small text-body-secondary mb-3">
+        {% blocktranslate %}The assistant turns your question into a small, validated report specification (filters, one grouping, one metric) which is then run with the normal database queries. It never writes SQL and only sees queues you can access.{% endblocktranslate %}
+      </p>
+      <form method="get" class="row g-2 align-items-center">
+        <div class="col">
+          <input class="form-control" type="text" name="q" value="{{ question }}" maxlength="500" required
+                 placeholder="{% translate 'How many billing tickets were late last week?' %}" id="ai-report-q">
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-chart-simple me-1"></i>{% translate "Run" %}</button>
+        </div>
+      </form>
+      <div class="mt-2 small">
+        {% translate "Try:" %}
+        {% for example in examples %}
+          <a class="me-2" href="?q={{ example|urlencode }}">{{ example }}</a>
+        {% endfor %}
+      </div>
+      {% if error %}
+        <div class="alert alert-warning mt-3 mb-0" id="ai-report-error">{{ error }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if result %}
+    <div class="card ms-3 mb-3" id="ai-report-result">
+      <div class="card-body p-4">
+        <div class="row">
+          <div class="col">
+            <h2 class="fs-5 mb-1">{{ question }}</h2>
+            <p class="small text-body-secondary" id="ai-report-explanation">{{ result.explanation }}</p>
+          </div>
+          <div class="col-auto">
+            <div class="dropdown">
+              <button class="btn bg-body-tertiary" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+              </button>
+              <ul class="dropdown-menu p-2">
+                <li><button class="dropdown-item rounded" id="chartToPng" type="button">{% translate "Download as PNG" %}</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="pb-3 pe-3">
+          <canvas id="myChart" width="400" height="100" aria-label="{{ question }}" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="card ms-3 mb-3">
+      <div class="card-body px-0 py-1">
+        <div class="table-responsive">
+          <table class="table" id="ai-report-table">
+            <thead class="text-uppercase small">
+              <tr>
+                {% for h in result.headings %}<th class="fw-medium"><span class="text-secondary">{{ h }}</span></th>{% endfor %}
+              </tr>
+            </thead>
+            <tbody class="small">
+              {% for label, value in result.rows %}
+                <tr><td class="text-body-secondary">{{ label }}</td><td class="text-body-secondary">{{ value }}</td></tr>
+              {% empty %}
+                <tr><td colspan="2" class="text-body-secondary">{% translate "No tickets match." %}</td></tr>
+              {% endfor %}
+              <tr>
+                <td class="text-body-secondary text-uppercase fw-medium">{% translate "Total" %}</td>
+                <td class="text-body-secondary fw-medium">{{ result.total }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card ms-3 mb-3">
+      <div class="card-body py-2">
+        <details>
+          <summary class="small text-body-secondary">{% translate "What was actually run (validated specification)" %}</summary>
+          <pre class="small mb-0 mt-2" id="ai-report-spec">{{ spec_json }}</pre>
+        </details>
+      </div>
+    </div>
+  {% endif %}
+{% endblock helpdesk_body %}
+
+{% block helpdesk_js %}
+  {% if result %}
+    {{ result.chart_data|json_script:"chartData" }}
+    {% if helpdesk_settings.HELPDESK_USE_CDN %}
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% else %}
+      <script src="{% static 'helpdesk/vendor/chart.js/chart.umd.min.js' %}"></script>
+    {% endif %}
+    <script src="{% static 'helpdesk/js/report_output.js' %}"></script>
+  {% endif %}
+{% endblock helpdesk_js %}

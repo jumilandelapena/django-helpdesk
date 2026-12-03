@@ -68,3 +68,6 @@ if helpdesk_settings.HELPDESK_AI_SLA_ENABLED:
             name="ai_sla_explain",
         ),
     ]
+
+if helpdesk_settings.HELPDESK_AI_REPORTS_ENABLED:
+    urlpatterns += [path("reports/", views.nl_report, name="ai_report")]
