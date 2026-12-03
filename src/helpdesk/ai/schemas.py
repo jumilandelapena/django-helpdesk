@@ -50,6 +50,17 @@ SUMMARY_SCHEMA = {
 }
 
 
+TRANSLATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "text": {"type": "string"},
+        "source_language": {"type": "string"},
+    },
+    "required": ["text", "source_language"],
+    "additionalProperties": False,
+}
+
+
 def kb_answer_schema(item_ids):
     return {
         "type": "object",

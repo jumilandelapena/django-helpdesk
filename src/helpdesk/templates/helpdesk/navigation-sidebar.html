@@ -74,6 +74,14 @@
         <span>{% translate "Reports" %}</span>
       </a>
     </li>
+    {% if helpdesk_settings.HELPDESK_AI_ENABLED and helpdesk_settings.HELPDESK_AI_SLA_ENABLED %}
+      <li class="nav-item{% if "sla-risk" in request.path %} active{% endif %}">
+        <a class="nav-link" href="{% url 'helpdesk:ai_sla_risk' %}">
+          <i class="fas fa-fw fa-robot"></i>
+          <span>{% translate "SLA Risk" %}</span>
+        </a>
+      </li>
+    {% endif %}
     {% if helpdesk_settings.HELPDESK_KB_ENABLED %}
       <li class="nav-item{% if "kb" in request.path %} active{% endif %}">
         <a class="nav-link" href="{% url 'helpdesk:kb_index' %}">

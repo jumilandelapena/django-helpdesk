@@ -100,6 +100,31 @@
       if (stale) {
         stale.hidden = true;
       }
+    } else if (action === "translate") {
+      const wrap = button.closest(".ai-translate");
+      const box = wrap && wrap.querySelector(".ai-translation");
+      if (!box) {
+        return;
+      }
+      box.querySelector(".ai-translation-text").innerHTML = data.html || "";
+      box.querySelector(".ai-translation-meta").textContent =
+        "Translated " + (data.source_language ? data.source_language + " → " : "") + (data.language || "");
+      box.hidden = false;
+      const original = wrap.previousElementSibling;
+      if (original) {
+        original.hidden = true;
+      }
+      button.dataset.aiAction = "translate-hide";
+      button.dataset.aiLabel = '<i class="fa-solid fa-language me-1"></i>' + (button.dataset.aiHide || "Show original");
+    } else if (action === "sla-explain") {
+      const target = document.querySelector(button.dataset.aiTarget || "");
+      if (target) {
+        target.textContent = data.explanation || "";
+        const row = target.closest("tr");
+        if (row) {
+          row.hidden = false;
+        }
+      }
     } else if (action === "reply-draft") {
       const box = document.querySelector("#commentBox");
       if (!box) {
@@ -124,6 +149,21 @@
       return;
     }
     event.preventDefault();
+    if (button.dataset.aiAction === "translate-hide") {
+      // Toggle back to the original text without another request.
+      const wrap = button.closest(".ai-translate");
+      const box = wrap.querySelector(".ai-translation");
+      const original = wrap.previousElementSibling;
+      const showing = !box.hidden;
+      box.hidden = showing;
+      if (original) {
+        original.hidden = !showing;
+      }
+      button.innerHTML =
+        '<i class="fa-solid fa-language me-1"></i>' +
+        (showing ? button.dataset.aiShow || "Translate" : button.dataset.aiHide || "Show original");
+      return;
+    }
     const panel = button.closest("[data-ai-panel]");
     const box = panel ? panel.querySelector(".ai-error") : null;
     if (box) {

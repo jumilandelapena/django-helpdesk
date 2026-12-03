@@ -1,4 +1,4 @@
-{% extends "helpdesk/base.html" %}{% load i18n %}
+{% extends "helpdesk/base.html" %}{% load i18n helpdesk_ai %}
 {% block helpdesk_title %}{% translate "Helpdesk Dashboard" %}{% endblock %}
 {% block helpdesk_breadcrumb %}
 <li class="breadcrumb-item">
@@ -15,6 +15,7 @@
         <div class="alert alert-warning">
             <p>{% translate "Welcome to your Helpdesk Dashboard! From here you can quickly see tickets submitted by you, tickets you are working on, and those tickets that have no owner." %}</p>
         </div>
+        {% if helpdesk_settings.HELPDESK_AI_ENABLED and helpdesk_settings.HELPDESK_AI_SLA_ENABLED %}{% ai_sla_widget %}{% endif %}
     </div>
 </div>
 {% if all_tickets_reported_by_current_user %}

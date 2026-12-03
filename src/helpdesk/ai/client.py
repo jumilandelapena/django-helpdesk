@@ -277,6 +277,30 @@ class MockBackend(AIBackend):
             "confidence": round(min(1.0, score + 0.2), 2),
         }
 
+    # -- translation ---------------------------------------------------------
+
+    def _json_translate(self, user, schema, context):
+        # The mock cannot translate; it echoes the text with a visible note so
+        # the round trip (request, cache, render) can be demonstrated.
+        language = context.get("language", "en")
+        text = context.get("text", "")
+        return {
+            "text": f"{text}\n\n*(mock translation to {language})*",
+            "source_language": "en",
+        }
+
+    # -- SLA explanation -----------------------------------------------------
+
+    def _text_sla_explain(self, user, context):
+        reasons = context.get("reasons") or []
+        score = context.get("score", 0)
+        why = ", ".join(reasons) if reasons else "no risk factors"
+        return (
+            f"This ticket scores {score}/100 because of: {why}. "
+            "Assign it and reply to the customer today to lower the risk. "
+            "(mock backend)"
+        )
+
     # -- reply draft ---------------------------------------------------------
 
     def _text_reply(self, user, context):

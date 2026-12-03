@@ -9,16 +9,17 @@ from functools import wraps
 
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from helpdesk import settings as helpdesk_settings
 from helpdesk.decorators import helpdesk_staff_member_required
-from helpdesk.models import Ticket
+from helpdesk.models import FollowUp, Ticket, get_markdown
 from helpdesk.user import HelpdeskUser, huser_from_request
 from helpdesk.views.staff import ticket_perm_check
 
-from . import kb, reply, similar, summary, triage
+from . import kb, reply, similar, sla, summary, translate, triage
 from .client import AIError
 from .models import TicketAIInsight
 
@@ -175,3 +176,70 @@ def similar_tickets(request, ticket_id):
             "merge_url": reverse("helpdesk:merge_tickets"),
         }
     )
+
+
+@helpdesk_staff_member_required
+@require_POST
+@json_errors
+def followup_translate(request, followup_id):
+    """Translate one follow-up into the agent's language (cached per
+    language). Returns both the raw text and the safe HTML rendering."""
+    followup = get_object_or_404(
+        FollowUp.objects.select_related("ticket"), id=followup_id
+    )
+    ticket_perm_check(request, followup.ticket)
+    language = str(json_body(request).get("language", "") or "")[:10]
+    row = translate.translate_followup(followup, language=language or None)
+    return JsonResponse(
+        {
+            "ok": True,
+            "language": row.language,
+            "source_language": row.source_language,
+            "text": row.text,
+            "html": get_markdown(row.text),
+            "cached": False,
+        }
+    )
+
+
+@helpdesk_staff_member_required
+@require_http_methods(["GET"])
+def sla_risk(request):
+    """Page listing open tickets by SLA risk, highest first."""
+    huser = HelpdeskUser(request.user)
+    band = request.GET.get("band", "low")
+    if band not in ("low", "medium", "high"):
+        band = "low"
+    all_rows = sla.at_risk_tickets(huser=huser)
+    order = {"high": 0, "medium": 1, "low": 2}
+    rows = [r for r in all_rows if order[r["band"]] <= order[band]]
+    for row in rows:
+        row["css"] = sla.BAND_CSS[row["band"]]
+    high = sum(1 for r in all_rows if r["band"] == "high")
+    medium = sum(1 for r in all_rows if r["band"] == "medium")
+    return render(
+        request,
+        "helpdesk/ai/sla_risk.html",
+        {
+            "rows": rows,
+            "band": band,
+            "explain_enabled": helpdesk_settings.HELPDESK_AI_SLA_LLM_EXPLAIN,
+            # Counts are over every open ticket, whatever band is shown.
+            "counts": {
+                "high": high,
+                "medium_plus": high + medium,
+                "all": len(all_rows),
+            },
+        },
+    )
+
+
+@helpdesk_staff_member_required
+@require_POST
+@json_errors
+def sla_explain(request, ticket_id):
+    """Optional model explanation of a ticket's risk score."""
+    if not helpdesk_settings.HELPDESK_AI_SLA_LLM_EXPLAIN:
+        raise Http404
+    ticket = load_ticket(request, ticket_id)
+    return JsonResponse({"ok": True, "explanation": sla.explain_risk(ticket)})

@@ -1,0 +1,91 @@
+{% extends "helpdesk/base.html" %}
+{% load i18n humanize static %}
+
+{% block helpdesk_title %}{% translate "SLA risk" %}{% endblock %}
+
+{% block helpdesk_breadcrumb %}
+  <li class="breadcrumb-item"><a href="{% url 'helpdesk:dashboard' %}">{% translate "Dashboard" %}</a></li>
+  <li class="breadcrumb-item active">{% translate "SLA risk" %}</li>
+{% endblock %}
+
+{% block helpdesk_body %}
+  <div class="card mb-3" id="ai-sla-risk" data-ai-panel>
+    <div class="card-header d-flex align-items-center">
+      <i class="fa-solid fa-robot me-2"></i>
+      <strong>{% translate "AI Assistant: tickets at risk of missing their SLA" %}</strong>
+      <div class="btn-group btn-group-sm ms-auto" role="group">
+        <a class="btn btn-outline-secondary{% if band == 'high' %} active{% endif %}" href="?band=high">
+          {% translate "High" %} <span class="badge text-bg-danger">{{ counts.high }}</span>
+        </a>
+        <a class="btn btn-outline-secondary{% if band == 'medium' %} active{% endif %}" href="?band=medium">
+          {% translate "Medium+" %} <span class="badge text-bg-warning">{{ counts.medium_plus }}</span>
+        </a>
+        <a class="btn btn-outline-secondary{% if band == 'low' %} active{% endif %}" href="?band=low">
+          {% translate "All open" %} <span class="badge text-bg-secondary">{{ counts.all }}</span>
+        </a>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      <p class="text-body-secondary small px-3 pt-3 mb-2">
+        {% blocktranslate %}The score (0–100) is computed locally from the due date, priority, age, time since the last follow-up and assignment. No ticket data leaves the server for this list.{% endblocktranslate %}
+      </p>
+      <div class="ai-error text-danger small px-3" hidden></div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead>
+            <tr>
+              <th>{% translate "Risk" %}</th>
+              <th>{% translate "Ticket" %}</th>
+              <th>{% translate "Queue" %}</th>
+              <th>{% translate "Priority" %}</th>
+              <th>{% translate "Due" %}</th>
+              <th>{% translate "Assigned to" %}</th>
+              <th>{% translate "Why" %}</th>
+              {% if explain_enabled %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr data-ai-ticket="{{ row.ticket.id }}">
+                <td class="text-nowrap">
+                  <span class="badge text-bg-{{ row.css }}">{{ row.score }}</span>
+                  <span class="small text-body-secondary">{{ row.band }}</span>
+                </td>
+                <td>
+                  <a href="{{ row.ticket.get_absolute_url }}">{{ row.ticket.ticket }}</a>
+                  {{ row.ticket.title|truncatechars:60 }}
+                </td>
+                <td>{{ row.ticket.queue.title }}</td>
+                <td>{{ row.ticket.get_priority_display }}</td>
+                <td class="text-nowrap">
+                  {% if row.ticket.due_date %}{{ row.ticket.due_date|naturaltime }}{% else %}&mdash;{% endif %}
+                </td>
+                <td>{{ row.ticket.get_assigned_to|default:"—" }}</td>
+                <td class="small">{{ row.reasons|join:", " }}</td>
+                {% if explain_enabled %}
+                  <td class="text-nowrap">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            data-ai-action="sla-explain"
+                            data-ai-url="{% url 'helpdesk:ai_sla_explain' row.ticket.id %}"
+                            data-ai-target="#ai-sla-explain-{{ row.ticket.id }}">
+                      {% translate "Explain" %}
+                    </button>
+                  </td>
+                {% endif %}
+              </tr>
+              {% if explain_enabled %}
+                <tr hidden><td colspan="8" class="small" id="ai-sla-explain-{{ row.ticket.id }}"></td></tr>
+              {% endif %}
+            {% empty %}
+              <tr><td colspan="8" class="text-center text-body-secondary py-3">{% translate "No open tickets in this band." %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block helpdesk_js %}
+  <script src="{% static 'helpdesk/js/ai_assistant.js' %}"></script>
+{% endblock %}
