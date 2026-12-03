@@ -1,0 +1,21 @@
+"""URLs for the AI assistant, mounted at ``ai/`` by ``helpdesk.urls`` when
+``HELPDESK_AI_ENABLED`` is set. Per-feature flags gate each route."""
+
+from django.urls import path
+
+from helpdesk import settings as helpdesk_settings
+
+from . import views
+
+urlpatterns = [
+    path("tickets/<int:ticket_id>/refresh/", views.ticket_refresh, name="ai_refresh"),
+]
+
+if helpdesk_settings.HELPDESK_AI_TRIAGE_ENABLED:
+    urlpatterns += [
+        path(
+            "tickets/<int:ticket_id>/triage/apply/",
+            views.triage_apply,
+            name="ai_triage_apply",
+        ),
+    ]

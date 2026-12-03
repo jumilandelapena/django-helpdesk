@@ -55,6 +55,52 @@ class TicketAIInsight(models.Model):
     def summary_is_stale(self):
         return self.summary_followup_count != self.ticket.followup_set.count()
 
+    # -- helpers for templates ------------------------------------------------
+
+    def suggested_queue(self):
+        slug = self.triage.get("queue_slug")
+        if not slug:
+            return None
+        from helpdesk.models import Queue
+
+        return Queue.objects.filter(slug=slug).first()
+
+    def suggested_priority_display(self):
+        from helpdesk.models import Ticket
+
+        return dict(Ticket.PRIORITY_CHOICES).get(self.suggested_priority, "")
+
+    def triage_differs(self):
+        """True when the suggestion is not what the ticket has now."""
+        triage = self.triage
+        if not triage or triage.get("applied"):
+            return False
+        return (
+            triage.get("queue_slug") != self.ticket.queue.slug
+            or triage.get("priority") != self.ticket.priority
+        )
+
+    def confidence_percent(self):
+        return round(100 * float(self.triage.get("confidence", 0)))
+
+    URGENCY_CSS: ClassVar[dict] = {
+        "critical": "danger",
+        "high": "warning",
+        "normal": "secondary",
+        "low": "info",
+    }
+    SENTIMENT_CSS: ClassVar[dict] = {
+        "negative": "danger",
+        "neutral": "secondary",
+        "positive": "success",
+    }
+
+    def urgency_css(self):
+        return self.URGENCY_CSS.get(self.urgency, "secondary")
+
+    def sentiment_css(self):
+        return self.SENTIMENT_CSS.get(self.sentiment_label, "secondary")
+
 
 class AIEmbedding(models.Model):
     """A vector for a ticket or knowledge-base item, stored as JSON so it

@@ -202,6 +202,8 @@ if helpdesk_settings.HELPDESK_UI_ENABLED:
                 name="kanban_update",
             ),
         ]
+    if helpdesk_settings.HELPDESK_AI_ENABLED:
+        urlpatterns += [path("ai/", include("helpdesk.ai.urls"))]
     if helpdesk_settings.HELPDESK_ENABLE_DEPENDENCIES_ON_TICKET:
         urlpatterns += [
             path(
