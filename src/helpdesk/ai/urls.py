@@ -19,3 +19,21 @@ if helpdesk_settings.HELPDESK_AI_TRIAGE_ENABLED:
             name="ai_triage_apply",
         ),
     ]
+
+if helpdesk_settings.HELPDESK_AI_SUMMARY_ENABLED:
+    urlpatterns += [
+        path(
+            "tickets/<int:ticket_id>/summary/",
+            views.ticket_summary,
+            name="ai_summary",
+        ),
+    ]
+
+if helpdesk_settings.HELPDESK_AI_REPLY_ENABLED:
+    urlpatterns += [
+        path(
+            "tickets/<int:ticket_id>/reply-draft/",
+            views.reply_draft,
+            name="ai_reply_draft",
+        ),
+    ]

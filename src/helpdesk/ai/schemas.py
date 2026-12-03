@@ -38,6 +38,18 @@ def triage_schema(queue_slugs, tag_vocabulary=None):
     }
 
 
+SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+        "open_questions": {"type": "array", "items": {"type": "string"}},
+        "next_action": {"type": "string"},
+    },
+    "required": ["summary", "open_questions", "next_action"],
+    "additionalProperties": False,
+}
+
+
 class SchemaError(ValueError):
     pass
 

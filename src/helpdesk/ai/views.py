@@ -10,13 +10,13 @@ from functools import wraps
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from helpdesk.decorators import helpdesk_staff_member_required
 from helpdesk.models import Ticket
 from helpdesk.views.staff import ticket_perm_check
 
-from . import triage
+from . import reply, summary, triage
 from .client import AIError
 from .models import TicketAIInsight
 
@@ -97,3 +97,33 @@ def triage_apply(request, ticket_id):
             "priority": ticket.priority,
         }
     )
+
+
+@helpdesk_staff_member_required
+@require_http_methods(["GET", "POST"])
+@json_errors
+def ticket_summary(request, ticket_id):
+    """GET returns the cached summary (generating one if missing); POST
+    regenerates it."""
+    ticket = load_ticket(request, ticket_id)
+    insight = summary.summarize_ticket(ticket, force=request.method == "POST")
+    return JsonResponse(
+        {
+            "ok": True,
+            "summary": insight.summary,
+            "summary_details": insight.summary_details,
+            "stale": insight.summary_is_stale(),
+            "generated_at": insight.generated_at.isoformat(),
+        }
+    )
+
+
+@helpdesk_staff_member_required
+@require_POST
+@json_errors
+def reply_draft(request, ticket_id):
+    """Draft a reply; the agent edits it in the respond form before sending."""
+    ticket = load_ticket(request, ticket_id)
+    instructions = str(json_body(request).get("instructions", ""))[:1000]
+    draft = reply.draft_reply(ticket, user=request.user, instructions=instructions)
+    return JsonResponse({"ok": True, "draft": draft})
