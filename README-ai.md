@@ -11,6 +11,13 @@ Backend: the [Claude API](https://docs.claude.com) through the official
 fallbacks). A deterministic **mock backend** answers from keyword tables when
 no key is set, so the demo, the test suite and CI work offline.
 
+## Demo video (3 min)
+
+[![Watch the demo on YouTube](https://img.youtube.com/vi/ClJ00a5f-14/maxresdefault.jpg)](https://youtu.be/ClJ00a5f-14)
+
+All ten features in action on the demo data, with the mock backend:
+[youtu.be/ClJ00a5f-14](https://youtu.be/ClJ00a5f-14).
+
 ## The ten features
 
 | # | Feature | Where it shows up | Model call | Screenshot |
