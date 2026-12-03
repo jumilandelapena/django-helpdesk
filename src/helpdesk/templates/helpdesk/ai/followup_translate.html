@@ -1,0 +1,21 @@
+{% load i18n %}
+{% if helpdesk_settings.HELPDESK_AI_ENABLED and helpdesk_settings.HELPDESK_AI_TRANSLATE_ENABLED and followup.comment %}
+  <div class="ai-translate mt-1" data-ai-panel data-ai-followup="{{ followup.id }}">
+    <div class="ai-translation border-start border-3 border-info ps-2 mt-2 small" hidden>
+      <div class="text-body-secondary mb-1">
+        <i class="fa-solid fa-language me-1"></i>
+        <span class="ai-translation-meta"></span>
+      </div>
+      <div class="ai-translation-text"></div>
+    </div>
+    <button type="button" class="btn btn-link btn-sm p-0 ai-translate-btn"
+            data-ai-action="translate"
+            data-ai-url="{% url 'helpdesk:ai_translate' followup.id %}"
+            data-ai-busy="{% translate 'Translating…' %}"
+            data-ai-show="{% translate 'Translate' %}"
+            data-ai-hide="{% translate 'Show original' %}">
+      <i class="fa-solid fa-language me-1"></i>{% translate "Translate" %}
+    </button>
+    <div class="ai-error text-danger small" hidden></div>
+  </div>
+{% endif %}

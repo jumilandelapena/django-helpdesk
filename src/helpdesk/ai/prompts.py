@@ -121,6 +121,41 @@ def reply_user(ticket, tone, instructions="", kb_items=(), agent_name=""):
     return "\n".join(parts)
 
 
+TRANSLATE_SYSTEM = """You translate helpdesk messages. Translate the text into the requested
+language, keeping the meaning, tone, formatting (markdown, line breaks, lists)
+and any ticket numbers, URLs, names and code unchanged. If the text is already
+in that language, return it unchanged.
+Answer with:
+- text: the translation.
+- source_language: the two-letter code of the original language.
+Answer only with the JSON object."""
+
+
+def translate_user(text, language):
+    return f"Target language: {language}\n\nText:\n{text[:12000]}"
+
+
+SLA_SYSTEM = """You help a support team lead understand why a ticket is at risk of missing
+its deadline. You receive the ticket, its computed risk score and the factors
+behind it. Write two or three plain sentences: why it scores that way and the
+one action most likely to reduce the risk. No preamble."""
+
+
+def sla_user(ticket, score, band, reasons):
+    return "\n".join(
+        [
+            f"Ticket #{ticket.pk}: {ticket.title}",
+            f"Queue: {ticket.queue.title}. Priority: {ticket.priority}.",
+            f"Assigned to: {ticket.assigned_to or 'nobody'}.",
+            f"Due: {ticket.due_date or 'no due date'}. Created: {ticket.created:%Y-%m-%d}.",
+            f"Risk score: {score}/100 ({band}). Factors: {', '.join(reasons) or 'none'}.",
+            "",
+            "Description:",
+            (ticket.description or "")[:1500],
+        ]
+    )
+
+
 KB_SYSTEM = """You answer customer questions for a helpdesk using ONLY the knowledge-base
 articles provided. If the articles do not cover the question, say so in one
 sentence and set can_resolve to false; never guess.

@@ -49,3 +49,22 @@ if helpdesk_settings.HELPDESK_AI_SIMILAR_ENABLED:
             name="ai_similar",
         ),
     ]
+
+if helpdesk_settings.HELPDESK_AI_TRANSLATE_ENABLED:
+    urlpatterns += [
+        path(
+            "followups/<int:followup_id>/translate/",
+            views.followup_translate,
+            name="ai_translate",
+        ),
+    ]
+
+if helpdesk_settings.HELPDESK_AI_SLA_ENABLED:
+    urlpatterns += [
+        path("sla-risk/", views.sla_risk, name="ai_sla_risk"),
+        path(
+            "tickets/<int:ticket_id>/sla-explain/",
+            views.sla_explain,
+            name="ai_sla_explain",
+        ),
+    ]

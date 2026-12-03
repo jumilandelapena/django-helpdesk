@@ -1,0 +1,22 @@
+{% load i18n humanize %}
+<div class="card mb-3" id="ai-sla-widget">
+  <div class="card-header d-flex align-items-center">
+    <i class="fa-solid fa-robot me-2"></i>
+    <strong>{% translate "At risk of missing SLA" %}</strong>
+    <a class="ms-auto small" href="{% url 'helpdesk:ai_sla_risk' %}?band=medium">{% translate "See all" %}</a>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for row in rows %}
+      <li class="list-group-item d-flex align-items-center py-2">
+        <span class="badge text-bg-{{ row.css }} me-2">{{ row.score }}</span>
+        <div class="flex-grow-1 text-truncate">
+          <a href="{{ row.ticket.get_absolute_url }}">{{ row.ticket.ticket }}</a>
+          <span class="text-truncate">{{ row.ticket.title|truncatechars:45 }}</span>
+          <div class="small text-body-secondary">{{ row.reasons|join:", " }}</div>
+        </div>
+      </li>
+    {% empty %}
+      <li class="list-group-item text-body-secondary small">{% translate "No open tickets at risk." %}</li>
+    {% endfor %}
+  </ul>
+</div>

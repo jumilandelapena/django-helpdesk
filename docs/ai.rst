@@ -71,6 +71,12 @@ How it works
   ``ai_index`` keeps them current.
 * Structured answers (triage, summaries, report specs) are requested as
   JSON with a schema and validated again in Python before use.
+* Translations are cached per follow-up and language in
+  ``FollowUpTranslation``; the model is called once per pair.
+* The SLA risk score (dashboard widget, *SLA Risk* page) is computed
+  locally from the due date, priority, age, time since the last follow-up,
+  assignment and hold status. It costs nothing and never sends ticket data.
+  ``HELPDESK_AI_SLA_LLM_EXPLAIN`` adds an optional model-written explanation.
 * Natural-language reports never run model-written SQL. The model returns a
   small filter/group specification which is checked against allow-lists and
   the user's queue permissions, then executed with the ORM.
