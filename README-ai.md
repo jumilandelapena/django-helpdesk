@@ -110,11 +110,11 @@ See [docs/ai.rst](docs/ai.rst). The important ones:
 The work was done as six stacked pull requests on a fork so each step is
 reviewable on its own:
 
-1. Foundation: backend, mock, settings, models, embeddings, receivers, commands, docs
-2. Triage, sentiment, urgency and tags
-3. Thread summary and suggested reply
-4. Knowledge-base answer (RAG) and similar tickets
-5. Translation and SLA risk
-6. Natural-language reports and this showcase
+1. [Foundation: backend, mock, settings, models, embeddings, receivers, commands, docs](https://github.com/jumilandelapena/django-helpdesk/pull/1)
+2. [Triage, sentiment, urgency and tags](https://github.com/jumilandelapena/django-helpdesk/pull/2)
+3. [Thread summary and suggested reply](https://github.com/jumilandelapena/django-helpdesk/pull/3)
+4. [Knowledge-base answer (RAG) and similar tickets](https://github.com/jumilandelapena/django-helpdesk/pull/4)
+5. [Translation and SLA risk](https://github.com/jumilandelapena/django-helpdesk/pull/5)
+6. [Natural-language reports and this showcase](https://github.com/jumilandelapena/django-helpdesk/pull/6)
 
 Tests: 10 test modules, 117 AI tests; full project suite (842) green; `ruff` clean.
