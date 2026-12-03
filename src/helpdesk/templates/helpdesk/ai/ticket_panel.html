@@ -59,7 +59,54 @@ ticket.html; renders nothing when the assistant is off or the ticket is merged.
                 <p class="mb-0">{% include "helpdesk/ai/badges.html" %}</p>
               </div>
             {% endif %}
-            {% block helpdesk_ai_panel_extra %}{% endblock %}
+          </div>
+        {% endif %}
+        {% if insight.generated_at or helpdesk_settings.HELPDESK_AI_SUMMARY_ENABLED or helpdesk_settings.HELPDESK_AI_REPLY_ENABLED %}
+          <div class="row g-3 mt-0">
+            {% if helpdesk_settings.HELPDESK_AI_SUMMARY_ENABLED %}
+              <div class="col-12 col-lg-6" id="ai-summary">
+                <div class="d-flex align-items-center mb-1">
+                  <small class="text-uppercase text-body-secondary">{% translate "Summary" %}</small>
+                  <span class="badge text-warning-emphasis bg-warning-subtle ms-2" id="ai-summary-stale"
+                        {% if not insight.summary or not insight.summary_is_stale %}hidden{% endif %}>{% translate "outdated" %}</span>
+                  <button type="button"
+                          class="btn btn-sm btn-outline-secondary ms-auto"
+                          data-ai-action="summary"
+                          data-ai-target="#ai-summary-text"
+                          data-ai-url="{% url 'helpdesk:ai_summary' ticket.id %}">
+                    <i class="fa-solid fa-align-left me-1"></i>{% if insight.summary %}{% translate "Regenerate" %}{% else %}{% translate "Summarise thread" %}{% endif %}
+                  </button>
+                </div>
+                <p class="mb-1" id="ai-summary-text">{{ insight.summary }}</p>
+                <div id="ai-summary-details">
+                  {% if insight.summary_details.open_questions %}
+                    <ul class="mb-1 small">
+                      {% for q in insight.summary_details.open_questions %}<li>{{ q }}</li>{% endfor %}
+                    </ul>
+                  {% endif %}
+                  {% if insight.summary_details.next_action %}
+                    <p class="mb-0 small"><strong>{% translate "Next:" %}</strong> {{ insight.summary_details.next_action }}</p>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+            {% if helpdesk_settings.HELPDESK_AI_REPLY_ENABLED %}
+              <div class="col-12 col-lg-6" id="ai-reply">
+                <small class="text-uppercase text-body-secondary">{% translate "Reply draft" %}</small>
+                <div class="input-group input-group-sm mt-1">
+                  <input type="text" class="form-control" id="ai-reply-instructions"
+                         placeholder="{% translate 'Optional instructions, e.g. "offer a refund"' %}">
+                  <button type="button"
+                          class="btn btn-outline-primary"
+                          data-ai-action="reply-draft"
+                          data-ai-input="#ai-reply-instructions"
+                          data-ai-url="{% url 'helpdesk:ai_reply_draft' ticket.id %}">
+                    <i class="fa-solid fa-pen-nib me-1"></i>{% translate "Draft reply" %}
+                  </button>
+                </div>
+                <div class="form-text">{% translate "The draft is placed in the reply box for you to edit before sending." %}</div>
+              </div>
+            {% endif %}
           </div>
         {% endif %}
       </div>

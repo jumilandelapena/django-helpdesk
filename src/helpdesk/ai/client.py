@@ -229,6 +229,57 @@ class MockBackend(AIBackend):
             "tags": tags,
         }
 
+    # -- summary -------------------------------------------------------------
+
+    def _json_summary(self, user, schema, context):
+        ticket = context.get("ticket")
+        count = context.get("followup_count", 0)
+        description = (context.get("description") or user).strip()
+        first = re.split(r"(?<=[.!?])\s", description, maxsplit=1)[0][:200]
+        who = context.get("last_author") or "nobody"
+        summary = (
+            f"The customer reports: {first} "
+            f"There are {count} follow-up(s); the last one is from {who}. "
+            f"Status is {context.get('status', 'open')}. (mock backend)"
+        )
+        return {
+            "summary": summary,
+            "open_questions": (
+                ["Has the customer confirmed the issue still happens?"]
+                if count == 0
+                else []
+            ),
+            "next_action": (
+                f"Reply to {ticket} with the next step."
+                if ticket
+                else "Reply to the customer with the next step."
+            ),
+        }
+
+    # -- reply draft ---------------------------------------------------------
+
+    def _text_reply(self, user, context):
+        name = context.get("customer_name") or "there"
+        title = context.get("title", "your request")
+        instructions = (context.get("instructions") or "").strip()
+        kb = context.get("kb_titles") or []
+        lines = [f"Hi {name},", ""]
+        lines.append(f'Thanks for contacting us about "{title}".')
+        if kb:
+            lines.append(
+                "This looks related to our article "
+                + " and ".join(f'"{t}"' for t in kb)
+                + ", which may already solve it."
+            )
+        if instructions:
+            lines.append(f"({instructions})")
+        lines.append(
+            "We are looking into it now and will update you as soon as we have "
+            "more information."
+        )
+        lines += ["", "Kind regards,", context.get("signature") or "Support"]
+        return "\n".join(lines)
+
     @staticmethod
     def _pick_queue(text, queues, allowed, current):
         for queue in queues:

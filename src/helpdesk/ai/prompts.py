@@ -37,3 +37,85 @@ def triage_user(queues, ticket, tag_vocabulary=None):
     lines.append("Ticket description:")
     lines.append((ticket.description or "")[:6000])
     return "\n".join(lines)
+
+
+def thread_text(ticket, limit=10, max_chars=8000):
+    """Chronological transcript of the ticket for summaries and replies.
+
+    Returns ``(text, followup_count)``. Only the last ``limit`` follow-ups
+    with a comment are included, oldest first.
+    """
+    followups = list(ticket.followup_set.order_by("date"))
+    with_comment = [f for f in followups if (f.comment or "").strip()]
+    lines = [
+        f"Ticket #{ticket.pk}: {ticket.title}",
+        f"Queue: {ticket.queue.title}. Status: {ticket.get_status_display()}.",
+        f"Customer: {ticket.submitter_email or 'unknown'}",
+        "",
+        "Original description:",
+        (ticket.description or "").strip(),
+        "",
+    ]
+    for followup in with_comment[-limit:]:
+        if followup.user is None:
+            who = "Customer"
+        elif followup.user.is_staff:
+            who = f"Agent {followup.user.get_full_name() or followup.user.username}"
+        else:
+            who = f"User {followup.user.username}"
+        visibility = "" if followup.public else " (internal note)"
+        stamp = followup.date.strftime("%Y-%m-%d %H:%M")
+        lines.append(f"[{stamp}] {who}{visibility}:")
+        lines.append(followup.comment.strip())
+        lines.append("")
+    text = "\n".join(lines)
+    if len(text) > max_chars:
+        text = text[-max_chars:]
+    return text, len(followups)
+
+
+SUMMARY_SYSTEM = """You summarise helpdesk tickets for a support agent who has not read them.
+Given the ticket transcript, answer with:
+- summary: one paragraph (max 120 words) in plain language: what the
+  customer wants, what has been tried, and where things stand now.
+- open_questions: up to three questions still unanswered, as short strings.
+  Empty list if none.
+- next_action: the single most useful next step for the agent, one sentence.
+Do not invent facts. Internal notes are not visible to the customer.
+Answer only with the JSON object."""
+
+
+def summary_user(ticket):
+    text, count = thread_text(ticket)
+    return text, count
+
+
+REPLY_SYSTEM = """You draft replies for a helpdesk agent. You receive the ticket transcript,
+optional knowledge-base material, the required tone and optional
+instructions from the agent.
+
+Write the reply the agent will send to the customer:
+- Address the customer, answer what they asked, and say clearly what
+  happens next. Use the knowledge-base material when it fits and do not
+  invent policies, prices or dates.
+- Keep it short (under 180 words), plain text with blank lines between
+  paragraphs, no subject line, no markdown headings.
+- Sign off as "{signature}".
+Answer only with the reply text."""
+
+
+def reply_user(ticket, tone, instructions="", kb_items=(), agent_name=""):
+    text, _ = thread_text(ticket)
+    parts = [f"Tone: {tone}."]
+    if agent_name:
+        parts.append(f"Agent name: {agent_name}.")
+    if kb_items:
+        parts.append("Knowledge-base material that may help:")
+        for item in kb_items:
+            parts.append(f"## {item.title}\n{item.answer.strip()[:1500]}")
+    if instructions.strip():
+        parts.append(f"Agent instructions: {instructions.strip()[:1000]}")
+    parts.append("")
+    parts.append("Transcript:")
+    parts.append(text)
+    return "\n".join(parts)
