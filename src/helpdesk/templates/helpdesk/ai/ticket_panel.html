@@ -1,0 +1,68 @@
+{% load i18n humanize %}{% comment %}
+The "AI Assistant" card on the staff ticket page. Included unconditionally by
+ticket.html; renders nothing when the assistant is off or the ticket is merged.
+{% endcomment %}
+{% if helpdesk_settings.HELPDESK_AI_ENABLED and not ticket.merged_to %}
+  {% with insight=ticket.ai_insight %}
+    <div class="card mb-3" id="ai-assistant" data-ai-panel>
+      <div class="card-header bg-body-tertiary d-flex align-items-center flex-wrap gap-2">
+        <span><i class="fa-solid fa-wand-magic-sparkles me-2"></i><strong>{% translate "AI Assistant" %}</strong></span>
+        {% if insight.generated_at %}
+          <small class="text-body-secondary">{{ insight.backend }}{% if insight.model_name and insight.model_name != insight.backend %} · {{ insight.model_name }}{% endif %} · {{ insight.generated_at|naturaltime }}</small>
+        {% endif %}
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary ms-auto"
+                data-ai-action="reload"
+                data-ai-url="{% url 'helpdesk:ai_refresh' ticket.id %}">
+          <i class="fa-solid fa-rotate me-1"></i>{% if insight.generated_at %}{% translate "Re-analyse" %}{% else %}{% translate "Analyse" %}{% endif %}
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="ai-error alert alert-warning py-1 px-2 small mb-2" hidden></div>
+        {% if not insight.generated_at %}
+          <p class="text-body-secondary mb-0">{% translate "This ticket has not been analysed yet." %}</p>
+        {% elif insight.error and not insight.triage %}
+          <p class="text-body-secondary mb-0">{% translate "AI unavailable:" %} {{ insight.error }}</p>
+        {% else %}
+          <div class="row g-3">
+            {% if helpdesk_settings.HELPDESK_AI_TRIAGE_ENABLED and insight.triage %}
+              <div class="col-12 col-lg-6" id="ai-triage">
+                <small class="text-uppercase text-body-secondary">{% translate "Triage" %}</small>
+                {% if insight.triage_differs %}
+                  {% with queue=insight.suggested_queue %}
+                    <p class="mb-1">
+                      {% translate "Suggested:" %}
+                      <strong>{{ queue.title|default:insight.suggested_queue_slug }}</strong>
+                      ·
+                      <strong>{{ insight.suggested_priority_display }}</strong>
+                      <span class="badge text-bg-light border ms-1">{{ insight.confidence_percent }}%</span>
+                    </p>
+                  {% endwith %}
+                  <p class="text-body-secondary small mb-2">{{ insight.triage.reasoning }}</p>
+                  <button type="button"
+                          class="btn btn-sm btn-success"
+                          data-ai-action="reload"
+                          data-ai-url="{% url 'helpdesk:ai_triage_apply' ticket.id %}">
+                    <i class="fa-solid fa-check me-1"></i>{% translate "Apply suggestion" %}
+                  </button>
+                {% elif insight.triage.applied %}
+                  <p class="mb-0"><i class="fa-solid fa-check text-success me-1"></i>{% translate "Applied:" %} {{ insight.triage.reasoning }}</p>
+                {% else %}
+                  <p class="mb-0"><i class="fa-solid fa-check text-success me-1"></i>{% translate "Queue and priority look right." %}
+                    <span class="text-body-secondary small">{{ insight.triage.reasoning }}</span></p>
+                {% endif %}
+              </div>
+            {% endif %}
+            {% if insight.sentiment or insight.tags %}
+              <div class="col-12 col-lg-6" id="ai-signals">
+                <small class="text-uppercase text-body-secondary">{% translate "Customer signals" %}</small>
+                <p class="mb-0">{% include "helpdesk/ai/badges.html" %}</p>
+              </div>
+            {% endif %}
+            {% block helpdesk_ai_panel_extra %}{% endblock %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endwith %}
+{% endif %}

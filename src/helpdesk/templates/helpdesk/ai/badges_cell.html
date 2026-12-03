@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}A cell in the ticket details grid. Renders nothing unless the assistant is on and the ticket was analysed.{% endcomment %}
+{% if helpdesk_settings.HELPDESK_AI_ENABLED %}
+  {% with insight=ticket.ai_insight %}
+    {% if insight.sentiment or insight.tags %}
+      <div class="col">
+        <small class="text-uppercase text-body-secondary">{% translate "AI signals" %}</small>
+        <p>{% include "helpdesk/ai/badges.html" %}</p>
+      </div>
+    {% endif %}
+  {% endwith %}
+{% endif %}

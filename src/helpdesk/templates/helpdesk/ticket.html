@@ -23,6 +23,7 @@
     <script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
   {% endif %}
   {% include "helpdesk/ticket_desc_table.html" %}
+  {% include "helpdesk/ai/ticket_panel.html" %}
   {% block helpdesk_ticket_panels %}{% endblock %}
   {% if ticket.merged_to %}
     <div class="card card-body bg-light">
@@ -136,6 +137,7 @@
 {% endblock %}
 
 {% block helpdesk_js %}
+  {% if helpdesk_settings.HELPDESK_AI_ENABLED %}<script src="{% static 'helpdesk/js/ai_assistant.js' %}"></script>{% endif %}
   {% if helpdesk_settings.HELPDESK_ENABLE_ATTACHMENTS %}
   {{ helpdesk_settings.HELPDESK_VALID_EXTENSIONS|json_script:"helpdesk-valid-extensions" }}
   {{ helpdesk_settings.HELPDESK_VALIDATE_ATTACHMENT_TYPES|json_script:"helpdesk-validate-attachment-types" }}

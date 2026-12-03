@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}Urgency, sentiment and tag badges for one TicketAIInsight passed as `insight`.{% endcomment %}
+{% if insight.urgency %}
+  <span class="badge text-{{ insight.urgency_css }}-emphasis bg-{{ insight.urgency_css }}-subtle"
+        title="{% translate 'Urgency' %}"><i class="fa-solid fa-gauge-high me-1"></i>{{ insight.urgency }}</span>
+{% endif %}
+{% if insight.sentiment_label %}
+  <span class="badge text-{{ insight.sentiment_css }}-emphasis bg-{{ insight.sentiment_css }}-subtle"
+        title="{% translate 'Sentiment' %}"><i class="fa-regular fa-face-smile me-1"></i>{{ insight.sentiment_label }}</span>
+{% endif %}
+{% for tag in insight.tags %}
+  <span class="badge text-bg-light border" title="{% translate 'Tag' %}">{{ tag }}</span>
+{% endfor %}
