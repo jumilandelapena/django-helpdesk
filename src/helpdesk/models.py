@@ -2320,3 +2320,11 @@ class ChecklistTask(models.Model):
 
     def __str__(self):
         return self.description
+
+
+# AI assistant models live in their own module but belong to this app.
+from helpdesk.ai.models import (  # noqa: F401
+    AIEmbedding,
+    FollowUpTranslation,
+    TicketAIInsight,
+)

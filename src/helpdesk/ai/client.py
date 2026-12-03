@@ -1,0 +1,262 @@
+"""Backends that turn a prompt into text or JSON.
+
+``AnthropicBackend`` calls the Claude API through the official ``anthropic``
+SDK. ``MockBackend`` answers from keyword tables and never touches the
+network, so the rest of the package can be exercised without a key.
+"""
+
+import json
+import logging
+import re
+
+from helpdesk import settings as helpdesk_settings
+
+from . import schemas
+
+logger = logging.getLogger(__name__)
+
+try:  # optional dependency, see pyproject "ai" extra
+    import anthropic
+except ImportError:  # pragma: no cover - exercised when the extra is absent
+    anthropic = None
+
+
+class AIError(Exception):
+    """The backend could not produce an answer (network, refusal, bad JSON)."""
+
+
+class AIBackend:
+    """Interface every backend implements."""
+
+    name = "base"
+    model_name = ""
+
+    def complete_json(self, task, system, user, schema, context=None, max_tokens=1024):
+        """Return a dict that validates against ``schema``.
+
+        ``task`` names the feature (``"triage"``, ``"summary"`` ...). The real
+        backend ignores it; the mock uses it to pick canned behaviour.
+        ``context`` carries structured hints (queues, current values) for the
+        mock, and is never sent to the API.
+        """
+        raise NotImplementedError
+
+    def complete_text(self, task, system, user, context=None, max_tokens=2048):
+        raise NotImplementedError
+
+
+class AnthropicBackend(AIBackend):
+    name = "anthropic"
+
+    def __init__(self, api_key=None, model=None, timeout=None):
+        if anthropic is None:  # pragma: no cover
+            raise AIError("the 'anthropic' package is not installed")
+        self.model_name = model or helpdesk_settings.HELPDESK_AI_MODEL
+        self._client = anthropic.Anthropic(
+            api_key=api_key or helpdesk_settings.HELPDESK_AI_API_KEY or None,
+            timeout=timeout or helpdesk_settings.HELPDESK_AI_TIMEOUT,
+            max_retries=1,
+        )
+
+    def _create(self, system, user, max_tokens, output_config):
+        kwargs = {
+            "model": self.model_name,
+            "max_tokens": max_tokens,
+            "system": [
+                {
+                    "type": "text",
+                    "text": system,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ],
+            "messages": [{"role": "user", "content": user}],
+            "output_config": output_config,
+        }
+        try:
+            if helpdesk_settings.HELPDESK_AI_FALLBACKS:
+                # Server-side fallback: if a safety classifier declines, the
+                # API re-runs the request on a fallback model in the same call.
+                response = self._client.beta.messages.create(
+                    betas=["server-side-fallback-2026-07-01"],
+                    fallbacks="default",
+                    **kwargs,
+                )
+            else:
+                response = self._client.messages.create(**kwargs)
+        except anthropic.RateLimitError as exc:
+            raise AIError("rate limited by the Claude API") from exc
+        except anthropic.APIStatusError as exc:
+            raise AIError(f"Claude API error {exc.status_code}") from exc
+        except anthropic.APIConnectionError as exc:
+            raise AIError("could not reach the Claude API") from exc
+        if response.stop_reason == "refusal":
+            raise AIError("the model declined this request")
+        if response.stop_reason == "max_tokens":
+            raise AIError("the answer was cut off (max_tokens)")
+        for block in response.content:
+            if block.type == "text":
+                return block.text
+        raise AIError("the model returned no text")
+
+    def complete_json(self, task, system, user, schema, context=None, max_tokens=1024):
+        text = self._create(
+            system,
+            user,
+            max_tokens,
+            {
+                "effort": "low",
+                "format": {"type": "json_schema", "schema": schema},
+            },
+        )
+        try:
+            data = json.loads(text)
+        except ValueError as exc:
+            raise AIError("the model returned invalid JSON") from exc
+        schemas.validate(data, schema)
+        return data
+
+    def complete_text(self, task, system, user, context=None, max_tokens=2048):
+        return self._create(system, user, max_tokens, {"effort": "low"}).strip()
+
+
+# --- Mock backend ----------------------------------------------------------
+
+# word -> queue hint. Matched against queue slugs and titles too.
+_QUEUE_HINTS = {
+    "billing": ("invoice", "refund", "charge", "payment", "bill", "price"),
+    "it": ("laptop", "vpn", "password", "wifi", "printer", "login", "access"),
+    "sales": ("quote", "pricing", "buy", "purchase", "license"),
+}
+_CRITICAL_WORDS = ("down", "outage", "urgent", "asap", "immediately", "critical")
+_HIGH_WORDS = ("broken", "error", "cannot", "can't", "fail", "blocked", "lost")
+_LOW_WORDS = ("feature request", "suggestion", "would be nice", "someday")
+_NEGATIVE_WORDS = (
+    "angry",
+    "frustrated",
+    "unacceptable",
+    "terrible",
+    "disappointed",
+    "ridiculous",
+    "still not",
+)
+_POSITIVE_WORDS = ("thanks", "thank you", "great", "appreciate", "love")
+_TAG_WORDS = {
+    "billing": ("invoice", "refund", "charge", "payment"),
+    "login": ("password", "login", "sign in", "2fa"),
+    "hardware": ("laptop", "printer", "monitor", "keyboard"),
+    "network": ("vpn", "wifi", "network", "internet"),
+    "email": ("email", "outlook", "mailbox"),
+    "feature-request": ("feature request", "would be nice", "suggestion"),
+    "bug": ("bug", "error", "crash", "broken"),
+    "access": ("access", "permission", "shared drive"),
+}
+
+
+def _words(text):
+    return re.sub(r"\s+", " ", (text or "").lower())
+
+
+class MockBackend(AIBackend):
+    """Deterministic, offline stand-in used when no API key is configured."""
+
+    name = "mock"
+    model_name = "mock"
+
+    def __init__(self):
+        self.calls = []  # (task, user) for tests
+
+    def complete_json(self, task, system, user, schema, context=None, max_tokens=1024):
+        self.calls.append((task, user))
+        context = context or {}
+        handler = getattr(self, f"_json_{task}", None)
+        if handler is None:
+            raise AIError(f"mock backend has no handler for task {task!r}")
+        data = handler(user, schema, context)
+        schemas.validate(data, schema)
+        return data
+
+    def complete_text(self, task, system, user, context=None, max_tokens=2048):
+        self.calls.append((task, user))
+        context = context or {}
+        handler = getattr(self, f"_text_{task}", None)
+        if handler is None:
+            raise AIError(f"mock backend has no handler for task {task!r}")
+        return handler(user, context)
+
+    # -- triage (queue, priority, sentiment, urgency, tags) -------------------
+
+    def _json_triage(self, user, schema, context):
+        text = _words(context.get("text", user))
+        queues = context.get("queues", [])  # [{"slug":..., "title":...}]
+        current = context.get("current_queue")
+        allowed = schema["properties"]["queue_slug"].get("enum") or [
+            q["slug"] for q in queues
+        ]
+
+        queue_slug = self._pick_queue(text, queues, allowed, current)
+        if any(w in text for w in _CRITICAL_WORDS):
+            priority, urgency = 1, "critical"
+        elif any(w in text for w in _HIGH_WORDS):
+            priority, urgency = 2, "high"
+        elif any(w in text for w in _LOW_WORDS):
+            priority, urgency = 4, "low"
+        else:
+            priority, urgency = 3, "normal"
+        if any(w in text for w in _NEGATIVE_WORDS):
+            sentiment = "negative"
+        elif any(w in text for w in _POSITIVE_WORDS):
+            sentiment = "positive"
+        else:
+            sentiment = "neutral"
+        vocabulary = schema["properties"]["tags"]["items"].get("enum")
+        tags = [
+            tag
+            for tag, words in _TAG_WORDS.items()
+            if any(w in text for w in words)
+            and (vocabulary is None or tag in vocabulary)
+        ][:5]
+        confidence = 0.9 if queue_slug != current else 0.6
+        return {
+            "queue_slug": queue_slug,
+            "priority": priority,
+            "confidence": confidence,
+            "reasoning": (
+                f"Keyword match suggests queue '{queue_slug}' with "
+                f"{urgency} urgency (mock backend)."
+            ),
+            "sentiment": sentiment,
+            "urgency": urgency,
+            "tags": tags,
+        }
+
+    @staticmethod
+    def _pick_queue(text, queues, allowed, current):
+        for queue in queues:
+            slug = queue["slug"]
+            if slug not in allowed:
+                continue
+            title = _words(queue.get("title", ""))
+            hints = _QUEUE_HINTS.get(slug.split("-")[0], ())
+            needles = [h for h in hints] + [w for w in title.split() if len(w) > 3]
+            if any(n in text for n in needles):
+                return slug
+        if current in allowed:
+            return current
+        return allowed[0]
+
+
+def get_backend(name=None):
+    """Return the configured backend instance.
+
+    ``HELPDESK_AI_BACKEND`` is ``"auto"`` (Anthropic when the package and a
+    key are present, otherwise mock), ``"anthropic"`` or ``"mock"``.
+    """
+    name = name or helpdesk_settings.HELPDESK_AI_BACKEND
+    if name == "auto":
+        has_key = bool(helpdesk_settings.HELPDESK_AI_API_KEY)
+        name = "anthropic" if (anthropic is not None and has_key) else "mock"
+    if name == "anthropic":
+        return AnthropicBackend()
+    if name == "mock":
+        return MockBackend()
+    raise AIError(f"unknown HELPDESK_AI_BACKEND {name!r}")

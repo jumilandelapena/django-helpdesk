@@ -598,3 +598,68 @@ HELPDESK_UI_ENABLED = getattr(settings, "HELPDESK_UI_ENABLED", True)
 HELPDESK_ENABLE_FOLLOWUP_COPY = getattr(
     settings, "HELPDESK_ENABLE_FOLLOWUP_COPY", False
 )
+
+
+########################
+# AI assistant (Claude)
+########################
+# See docs/ai.rst. Everything is off unless HELPDESK_AI_ENABLED is True.
+# Without an API key the deterministic mock backend is used.
+HELPDESK_AI_ENABLED = getattr(settings, "HELPDESK_AI_ENABLED", False)
+# "auto" (Anthropic when a key is set, else mock), "anthropic" or "mock".
+HELPDESK_AI_BACKEND = getattr(settings, "HELPDESK_AI_BACKEND", "auto")
+HELPDESK_AI_API_KEY = getattr(settings, "HELPDESK_AI_API_KEY", None) or os.environ.get(
+    "ANTHROPIC_API_KEY"
+)
+HELPDESK_AI_MODEL = getattr(settings, "HELPDESK_AI_MODEL", "claude-opus-5-5")
+# Seconds to wait for one API call. Receivers run inline, so keep it short.
+HELPDESK_AI_TIMEOUT = getattr(settings, "HELPDESK_AI_TIMEOUT", 20)
+# Let the API re-run a declined request on a fallback model.
+HELPDESK_AI_FALLBACKS = getattr(settings, "HELPDESK_AI_FALLBACKS", True)
+# Analyse tickets as they are created (forms, email, API). The
+# ai_process_tickets command backfills whatever this did not cover.
+HELPDESK_AI_PROCESS_ON_CREATE = getattr(settings, "HELPDESK_AI_PROCESS_ON_CREATE", True)
+
+# Per-feature switches.
+HELPDESK_AI_TRIAGE_ENABLED = getattr(settings, "HELPDESK_AI_TRIAGE_ENABLED", True)
+# "suggest" shows the proposal to staff; "apply" changes queue/priority.
+HELPDESK_AI_TRIAGE_MODE = getattr(settings, "HELPDESK_AI_TRIAGE_MODE", "suggest")
+if HELPDESK_AI_TRIAGE_MODE not in ("suggest", "apply"):
+    raise ImproperlyConfigured("HELPDESK_AI_TRIAGE_MODE must be 'suggest' or 'apply'")
+HELPDESK_AI_TRIAGE_MIN_CONFIDENCE = getattr(
+    settings, "HELPDESK_AI_TRIAGE_MIN_CONFIDENCE", 0.7
+)
+# Restrict auto-tags to this list. Empty means free-form tags.
+HELPDESK_AI_TAG_VOCABULARY = list(getattr(settings, "HELPDESK_AI_TAG_VOCABULARY", []))
+HELPDESK_AI_REPLY_ENABLED = getattr(settings, "HELPDESK_AI_REPLY_ENABLED", True)
+HELPDESK_AI_REPLY_TONE = getattr(
+    settings, "HELPDESK_AI_REPLY_TONE", "friendly and professional"
+)
+HELPDESK_AI_SUMMARY_ENABLED = getattr(settings, "HELPDESK_AI_SUMMARY_ENABLED", True)
+HELPDESK_AI_KB_ENABLED = getattr(settings, "HELPDESK_AI_KB_ENABLED", True)
+HELPDESK_AI_SIMILAR_ENABLED = getattr(settings, "HELPDESK_AI_SIMILAR_ENABLED", True)
+HELPDESK_AI_TRANSLATE_ENABLED = getattr(settings, "HELPDESK_AI_TRANSLATE_ENABLED", True)
+# Default target language code; None means the agent's current UI language.
+HELPDESK_AI_TRANSLATE_TARGET_LANGUAGE = getattr(
+    settings, "HELPDESK_AI_TRANSLATE_TARGET_LANGUAGE", None
+)
+HELPDESK_AI_SLA_ENABLED = getattr(settings, "HELPDESK_AI_SLA_ENABLED", True)
+# Ask the model to explain a risk score (costs one call per click).
+HELPDESK_AI_SLA_LLM_EXPLAIN = getattr(settings, "HELPDESK_AI_SLA_LLM_EXPLAIN", False)
+HELPDESK_AI_REPORTS_ENABLED = getattr(settings, "HELPDESK_AI_REPORTS_ENABLED", True)
+
+# Embeddings for "similar tickets" and KB search. "hashing" needs no service.
+HELPDESK_AI_EMBEDDING_BACKEND = getattr(
+    settings, "HELPDESK_AI_EMBEDDING_BACKEND", "hashing"
+)
+HELPDESK_AI_EMBEDDING_DIMENSIONS = getattr(
+    settings, "HELPDESK_AI_EMBEDDING_DIMENSIONS", 512
+)
+# Cosine similarity below this is not shown as a similar ticket.
+HELPDESK_AI_SIMILARITY_THRESHOLD = getattr(
+    settings, "HELPDESK_AI_SIMILARITY_THRESHOLD", 0.35
+)
+# How many of the most recent tickets to compare against.
+HELPDESK_AI_SIMILARITY_CANDIDATE_LIMIT = getattr(
+    settings, "HELPDESK_AI_SIMILARITY_CANDIDATE_LIMIT", 5000
+)

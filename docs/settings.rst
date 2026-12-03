@@ -599,6 +599,14 @@ Options that change ticket properties
    class is empty.
 
 
+AI Assistant
+------------
+
+The ``HELPDESK_AI_*`` settings (Claude-powered triage, replies, summaries,
+knowledge-base answers, similar tickets, translation, SLA risk and
+natural-language reports) are documented in :doc:`ai`.
+
+
 .. setting:: HELPDESK_ENABLE_FOLLOWUP_COPY
 
    *Default:* ``False``

@@ -74,3 +74,9 @@ HELPDESK_TEAMS_MIGRATION_DEPENDENCIES = []
 HELPDESK_KBITEM_TEAM_GETTER = lambda _: None
 # Set IMAP Server Debug Verbosity
 HELPDESK_IMAP_DEBUG_LEVEL = int(os.environ.get("HELPDESK_IMAP_DEBUG_LEVEL", "0"))
+
+# AI assistant: enabled with the mock backend so views and receivers can be
+# tested offline. Creation-time processing is opt-in per test.
+HELPDESK_AI_ENABLED = True
+HELPDESK_AI_BACKEND = "mock"
+HELPDESK_AI_PROCESS_ON_CREATE = False
