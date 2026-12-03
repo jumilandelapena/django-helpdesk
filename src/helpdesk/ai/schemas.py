@@ -50,6 +50,23 @@ SUMMARY_SCHEMA = {
 }
 
 
+def kb_answer_schema(item_ids):
+    return {
+        "type": "object",
+        "properties": {
+            "answer": {"type": "string"},
+            "kb_item_ids": {
+                "type": "array",
+                "items": {"type": "integer", "enum": list(item_ids)},
+            },
+            "can_resolve": {"type": "boolean"},
+            "confidence": {"type": "number"},
+        },
+        "required": ["answer", "kb_item_ids", "can_resolve", "confidence"],
+        "additionalProperties": False,
+    }
+
+
 class SchemaError(ValueError):
     pass
 

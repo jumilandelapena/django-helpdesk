@@ -10,13 +10,15 @@ from functools import wraps
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from helpdesk.decorators import helpdesk_staff_member_required
 from helpdesk.models import Ticket
+from helpdesk.user import HelpdeskUser, huser_from_request
 from helpdesk.views.staff import ticket_perm_check
 
-from . import reply, summary, triage
+from . import kb, reply, similar, summary, triage
 from .client import AIError
 from .models import TicketAIInsight
 
@@ -127,3 +129,49 @@ def reply_draft(request, ticket_id):
     instructions = str(json_body(request).get("instructions", ""))[:1000]
     draft = reply.draft_reply(ticket, user=request.user, instructions=instructions)
     return JsonResponse({"ok": True, "draft": draft})
+
+
+@require_POST
+@json_errors
+def kb_suggest(request):
+    """Answer a question from the knowledge base. Open to anyone who may
+    read the KB (the public submit form uses it while the customer types)."""
+    if not kb.kb_enabled():
+        raise Http404
+    body = json_body(request)
+    text = f"{body.get('title', '')}\n{body.get('body', '')}"
+    queue_slug = str(body.get("queue", "") or "")[:50]
+    result = kb.suggest(text, queue_slug=queue_slug, huser=huser_from_request(request))
+    return JsonResponse({"ok": True, **result})
+
+
+@helpdesk_staff_member_required
+@require_http_methods(["GET"])
+@json_errors
+def similar_tickets(request, ticket_id):
+    """Tickets that look like this one, for duplicate spotting and merging."""
+    ticket = load_ticket(request, ticket_id)
+    huser = HelpdeskUser(request.user)
+    hits = [
+        (t, score)
+        for t, score in similar.similar_tickets(ticket, k=5)
+        if huser.can_access_ticket(t)
+    ]
+    return JsonResponse(
+        {
+            "ok": True,
+            "tickets": [
+                {
+                    "id": t.pk,
+                    "ticket": t.ticket,
+                    "title": t.title,
+                    "url": str(t.get_absolute_url()),
+                    "status": t.get_status_display(),
+                    "queue": t.queue.title,
+                    "score": round(score, 3),
+                }
+                for t, score in hits
+            ],
+            "merge_url": reverse("helpdesk:merge_tickets"),
+        }
+    )

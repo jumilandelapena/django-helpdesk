@@ -15,6 +15,7 @@
       {% bootstrap5_form form %}
       <button type="submit" class="btn btn-primary bg-gradient w-100 my-3">{% translate "Create Ticket" %}</button>
     </form>
+    {% include "helpdesk/ai/kb_suggest.html" %}
   {% else %}
     <p>{% translate "Public ticket submission is disabled. Please contact the administrator for assistance." %}</p>
   {% endif %}

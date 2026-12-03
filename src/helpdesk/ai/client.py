@@ -256,6 +256,27 @@ class MockBackend(AIBackend):
             ),
         }
 
+    # -- knowledge-base answer -----------------------------------------------
+
+    def _json_kb_answer(self, user, schema, context):
+        items = context.get("items") or []
+        if not items:
+            return {
+                "answer": "",
+                "kb_item_ids": [],
+                "can_resolve": False,
+                "confidence": 0.0,
+            }
+        top = items[0]
+        score = float(context.get("top_score", 0))
+        first = re.split(r"(?<=[.!?])\s", top["answer"].strip(), maxsplit=1)[0]
+        return {
+            "answer": f'From "{top["title"]}": {first[:300]} (mock backend)',
+            "kb_item_ids": [top["id"]],
+            "can_resolve": score >= 0.3,
+            "confidence": round(min(1.0, score + 0.2), 2),
+        }
+
     # -- reply draft ---------------------------------------------------------
 
     def _text_reply(self, user, context):
