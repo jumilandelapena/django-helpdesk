@@ -73,8 +73,13 @@ spam = [
 ]
 # Everything above, for anyone who wants what earlier releases installed by
 # default.
+# Claude-powered assistant (triage, replies, summaries ...). See docs/ai.rst.
+# Without it, or without a key, the offline mock backend is used.
+ai = [
+    "anthropic>=1.0",
+]
 all = [
-    "django-helpdesk[celery,spam,teams]",
+    "django-helpdesk[ai,celery,spam,teams]",
 ]
 
 [dependency-groups]
@@ -95,6 +100,7 @@ teams = [
     "pinax-teams>=3.0.0",
 ]
 test = [
+    "anthropic>=1.0",
     "argparse>=1.4.0",
     "coverage>=7.16.0",
     "factory-boy>=3.3.3",

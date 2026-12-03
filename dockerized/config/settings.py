@@ -133,6 +133,12 @@ HELPDESK_KANBAN_ENABLED = os.environ.get("HELPDESK_KANBAN_ENABLED", "True") == "
 # Should the Knowledgebase be enabled?
 HELPDESK_KB_ENABLED = os.environ.get("HELPDESK_KB_ENABLED", "True") == "True"
 
+# AI assistant (see docs/ai.rst). Off by default in the image.
+HELPDESK_AI_ENABLED = os.environ.get("HELPDESK_AI_ENABLED", "False") == "True"
+HELPDESK_AI_MODEL = os.environ.get("HELPDESK_AI_MODEL", "claude-opus-5-5")
+HELPDESK_AI_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
+HELPDESK_AI_TRIAGE_MODE = os.environ.get("HELPDESK_AI_TRIAGE_MODE", "suggest")
+
 HELPDESK_TICKETS_TIMELINE_ENABLED = (
     os.environ.get("HELPDESK_TICKETS_TIMELINE_ENABLED", "True") == "True"
 )

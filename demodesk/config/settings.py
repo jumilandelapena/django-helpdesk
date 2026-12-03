@@ -120,6 +120,12 @@ HELPDESK_KB_ENABLED = True
 
 # Should the Kanban board be enabled?
 HELPDESK_KANBAN_ENABLED = True
+
+# AI assistant (see docs/ai.rst). Without ANTHROPIC_API_KEY the mock backend runs.
+HELPDESK_AI_ENABLED = os.getenv("HELPDESK_AI_ENABLED", "true").lower() == "true"
+HELPDESK_AI_MODEL = os.getenv("HELPDESK_AI_MODEL", "claude-opus-5-5")
+HELPDESK_AI_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+HELPDESK_AI_TRIAGE_MODE = os.getenv("HELPDESK_AI_TRIAGE_MODE", "suggest")
 HELPDESK_KANBAN_DEFAULT_DUE_WEEKS = None
 HELPDESK_KANBAN_DEFAULT_RENDER_CLOSED_TICKETS_WEEKS = 6
 

@@ -144,6 +144,19 @@ Security Settings
    ``DJANGO_HELPDESK_SECRET_KEY``, "*Required*", "Django secret key"
    ``DJANGO_HELPDESK_ALLOWED_HOSTS``, "``*, localhost, 0.0.0.0``", "Comma-separated list of allowed hosts"
 
+AI Assistant
+************
+
+.. csv-table::
+   :header: "Variable", "Default value", "Description"
+   :align: left
+   :widths: auto
+
+   ``HELPDESK_AI_ENABLED``, ``False``, "Turn on the Claude-powered assistant (see :doc:`ai`)"
+   ``HELPDESK_AI_MODEL``, ``claude-opus-5-5``, "Claude model id used for every feature"
+   ``ANTHROPIC_API_KEY``, "*empty*", "Claude API key. Empty means the offline mock backend"
+   ``HELPDESK_AI_TRIAGE_MODE``, ``suggest``, "``suggest`` shows proposals; ``apply`` changes queue and priority"
+
 Helpdesk Core Settings
 **********************
 

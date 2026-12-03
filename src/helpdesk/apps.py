@@ -11,3 +11,4 @@ class HelpdeskConfig(AppConfig):
 
     def ready(self):
         from . import webhooks  # noqa: F401
+        from .ai import receivers  # noqa: F401

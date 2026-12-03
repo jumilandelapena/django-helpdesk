@@ -20,6 +20,7 @@ Contents
    custom_templates
    api
    webhooks
+   ai
    iframe_submission
    teams
    license
